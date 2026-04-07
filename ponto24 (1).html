@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ponto24 — Sistema de Gestão</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23FFD600'/%3E%3Cpath d='M16 5L5 11l11 6 11-6L16 5zM5 21l11 6 11-6M5 16l11 6 11-6' stroke='%230A0A0A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<style>
+:root {
+  --y:#FFD600; --yd:#E6C000; --bk:#0A0A0A; --b2:#111; --b3:#1A1A1A; --b4:#242424; --b5:#2E2E2E;
+  --g1:#3A3A3A; --g2:#555; --g3:#888; --g4:#BBB; --w:#F5F5F0;
+  --red:#FF3B30; --grn:#34C759; --blu:#0A84FF; --orn:#FF9500;
+  --fd:'Bebas Neue',sans-serif; --fb:'IBM Plex Sans',sans-serif; --fm:'IBM Plex Mono',monospace;
+  --r:8px; --rl:14px; --sh:0 4px 24px rgba(0,0,0,.5); --sy:0 0 30px rgba(255,214,0,.15); --tr:.18s cubic-bezier(.4,0,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:15px;} body{background:var(--bk);color:var(--w);font-family:var(--fb);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:6px;height:6px;} ::-webkit-scrollbar-track{background:var(--b3);}
+::-webkit-scrollbar-thumb{background:var(--g1);border-radius:3px;} ::-webkit-scrollbar-thumb:hover{background:var(--y);}
+
+/* ─ SIDEBAR ─ */
+#sb{position:fixed;top:0;left:0;width:222px;height:100vh;background:var(--b2);border-right:1px solid var(--b5);display:flex;flex-direction:column;z-index:100;}
+.la{padding:22px 18px 16px;border-bottom:1px solid var(--b5);display:flex;align-items:center;gap:12px;}
+.lbx{width:40px;height:40px;background:var(--y);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.lbx svg{width:22px;height:22px;}
+.ltn{font-family:var(--fd);font-size:1.6rem;color:var(--y);letter-spacing:1px;line-height:1;}
+.lts{font-size:.6rem;color:var(--g3);letter-spacing:2px;text-transform:uppercase;}
+.nl{list-style:none;padding:10px 8px;flex:1;overflow-y:auto;}
+.nl li{margin-bottom:1px;}
+.nb{width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;background:none;border:none;cursor:pointer;color:var(--g3);font-family:var(--fb);font-size:.86rem;font-weight:500;border-radius:var(--r);text-align:left;transition:var(--tr);letter-spacing:.2px;}
+.nb .ic{font-size:.95rem;width:18px;text-align:center;flex-shrink:0;}
+.nb:hover{background:var(--b4);color:var(--w);}
+.nb.active{background:var(--y);color:var(--bk);font-weight:700;}
+.nsl{font-size:.59rem;font-weight:700;letter-spacing:2px;color:var(--g1);text-transform:uppercase;padding:12px 12px 4px;margin-top:4px;}
+.sf{padding:10px 14px;border-top:1px solid var(--b5);font-size:.68rem;color:var(--g2);display:flex;align-items:center;justify-content:space-between;}
+#clk{font-family:var(--fm);font-size:.74rem;color:var(--y);}
+
+/* ─ MAIN ─ */
+#main{margin-left:222px;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{height:56px;background:var(--b2);border-bottom:1px solid var(--b5);display:flex;align-items:center;padding:0 24px;gap:12px;position:sticky;top:0;z-index:50;}
+.tbt{font-family:var(--fd);font-size:1.4rem;letter-spacing:1px;color:var(--w);flex:1;}
+.tbt span{color:var(--y);}
+.dbd{background:var(--b4);border:1px solid var(--b5);border-radius:var(--r);padding:5px 10px;font-size:.74rem;color:var(--g3);font-family:var(--fm);}
+.pc{padding:24px;flex:1;}
+
+/* ─ BUTTONS ─ */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r);font-family:var(--fb);font-size:.83rem;font-weight:600;cursor:pointer;transition:var(--tr);border:none;}
+.by{background:var(--y);color:var(--bk);} .by:hover{background:var(--yd);transform:translateY(-1px);box-shadow:0 4px 12px rgba(255,214,0,.3);}
+.by:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none;}
+.bo{background:none;border:1px solid var(--b5);color:var(--g4);} .bo:hover{border-color:var(--y);color:var(--y);}
+.bd{background:none;border:1px solid #FF3B3040;color:var(--red);} .bd:hover{background:#FF3B3012;}
+.bds{background:var(--red);color:var(--w);} .bds:hover{background:#d63129;transform:translateY(-1px);} .bds:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.bgn{background:var(--grn);color:var(--bk);} .bgn:hover{background:#28a745;transform:translateY(-1px);}
+.bsm{padding:5px 10px;font-size:.75rem;}
+
+/* ─ PAGES ─ */
+.page{display:none;animation:fu .2s ease;} .page.active{display:block;}
+@keyframes fu{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ─ STAT CARDS ─ */
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:13px;margin-bottom:20px;}
+.sc{background:var(--b3);border:1px solid var(--b5);border-radius:var(--rl);padding:16px;position:relative;overflow:hidden;transition:var(--tr);}
+.sc:hover{border-color:var(--y);box-shadow:var(--sy);transform:translateY(-2px);}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--y);opacity:0;transition:var(--tr);}
+.sc:hover::before{opacity:1;}
+.slb{font-size:.64rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g3);margin-bottom:5px;}
+.sv{font-family:var(--fd);font-size:2.5rem;color:var(--y);line-height:1;}
+.ss{font-size:.7rem;color:var(--g3);margin-top:4px;}
+.si{position:absolute;bottom:10px;right:12px;font-size:1.8rem;opacity:.07;}
+
+/* ─ CARD ─ */
+.card{background:var(--b3);border:1px solid var(--b5);border-radius:var(--rl);padding:18px;}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:11px;border-bottom:1px solid var(--b5);}
+.ct{font-family:var(--fd);font-size:1rem;letter-spacing:.8px;color:var(--w);}
+.ct .d{color:var(--y);}
+
+/* ─ FORM ─ */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+.fm{display:flex;flex-direction:column;gap:5px;}
+.fm.full{grid-column:1/-1;}
+.fl{font-size:.69rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--g3);}
+.fc{background:var(--b4);border:1px solid var(--b5);border-radius:var(--r);padding:8px 11px;color:var(--w);font-family:var(--fb);font-size:.88rem;transition:var(--tr);outline:none;-webkit-appearance:none;}
+.fc:focus{border-color:var(--y);box-shadow:0 0 0 3px rgba(255,214,0,.1);}
+.fc option{background:var(--b3);}
+textarea.fc{resize:vertical;min-height:72px;}
+input[type="number"].fc{-moz-appearance:textfield;} input[type="number"].fc::-webkit-inner-spin-button{opacity:.4;}
+input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5);cursor:pointer;}
+
+/* weight selector */
+.ws{display:flex;flex-wrap:wrap;gap:6px;}
+.wo{padding:6px 12px;background:var(--b4);border:1px solid var(--b5);border-radius:20px;font-size:.76rem;font-weight:600;color:var(--g3);cursor:pointer;transition:var(--tr);user-select:none;}
+.wo:hover{border-color:var(--y);color:var(--y);}
+.wo.sel{background:var(--y);color:var(--bk);border-color:var(--y);}
+
+/* checkbox row */
+.chk-row{display:flex;align-items:center;gap:9px;padding:8px 10px;background:var(--b4);border-radius:var(--r);cursor:pointer;transition:var(--tr);border:1px solid transparent;}
+.chk-row:hover{border-color:var(--b5);background:var(--b5);}
+.chk-row.checked{background:#FFD60010;border-color:#FFD60030;}
+.chk-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--y);cursor:pointer;flex-shrink:0;}
+.chk-row label{font-size:.85rem;cursor:pointer;flex:1;}
+.chk-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+
+/* ─ TABLE ─ */
+.tw{overflow-x:auto;border-radius:var(--r);}
+table{width:100%;border-collapse:collapse;font-size:.82rem;}
+thead tr{border-bottom:2px solid var(--y);}
+thead th{padding:9px 11px;text-align:left;font-size:.63rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--y);white-space:nowrap;background:var(--b3);}
+tbody tr{border-bottom:1px solid var(--b5);transition:var(--tr);}
+tbody tr:hover{background:var(--b4);}
+tbody td{padding:9px 11px;color:var(--g4);white-space:nowrap;}
+tbody td.bl{color:var(--w);font-weight:600;}
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;font-size:.68rem;font-weight:700;}
+.bor{background:#FF950020;color:var(--orn);border:1px solid #FF950040;}
+.bgr{background:#34C75920;color:var(--grn);border:1px solid #34C75940;}
+.byw{background:#FFD60020;color:var(--y);border:1px solid #FFD60040;}
+.bbl{background:#0A84FF20;color:var(--blu);border:1px solid #0A84FF40;}
+
+/* ─ PAGINATION ─ */
+.pag{display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--b5);margin-top:4px;flex-wrap:wrap;gap:8px;}
+.pi{font-size:.75rem;color:var(--g3);}
+.pbs{display:flex;gap:4px;}
+.pb{padding:5px 10px;background:var(--b4);border:1px solid var(--b5);border-radius:var(--r);color:var(--g4);font-size:.75rem;cursor:pointer;transition:var(--tr);}
+.pb:hover:not(:disabled){border-color:var(--y);color:var(--y);}
+.pb.act{background:var(--y);color:var(--bk);border-color:var(--y);font-weight:700;}
+.pb:disabled{opacity:.3;cursor:not-allowed;}
+
+/* ─ CHARTS ─ */
+.cb{position:relative;height:250px;} .cbs{position:relative;height:190px;}
+
+/* ─ FILTER BAR ─ */
+.fb{display:flex;flex-wrap:wrap;gap:9px;align-items:flex-end;background:var(--b3);border:1px solid var(--b5);border-radius:var(--rl);padding:13px;margin-bottom:14px;}
+.fb .fm{min-width:130px;flex:1;}
+
+/* ─ CARRIER CHIPS ─ */
+.cl{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px;}
+.cc{display:flex;align-items:center;gap:6px;background:var(--b4);border:1px solid var(--b5);border-radius:6px;padding:5px 11px;font-size:.78rem;font-weight:500;color:var(--g4);transition:var(--tr);}
+.cc:hover{border-color:var(--g1);color:var(--w);}
+.cc .dlb{background:none;border:none;color:var(--red);cursor:pointer;font-size:.8rem;padding:0;opacity:.6;transition:var(--tr);line-height:1;}
+.cc .dlb:hover{opacity:1;}
+
+/* ─ LAYOUT ─ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr;}}
+.mb16{margin-bottom:16px;} .mb12{margin-bottom:12px;} .mb8{margin-bottom:8px;}
+.mt12{margin-top:12px;} .mt16{margin-top:16px;}
+.fx{display:flex;align-items:center;} .g8{gap:8px;} .g12{gap:12px;} .jb{justify-content:space-between;}
+.ty{color:var(--y);} .tg{color:var(--g3);} .tsm{font-size:.78rem;} .tmono{font-family:var(--fm);}
+.stit{font-family:var(--fd);font-size:1.42rem;letter-spacing:.8px;margin-bottom:14px;color:var(--w);}
+.stit span{color:var(--y);}
+.div{height:1px;background:var(--b5);margin:14px 0;}
+.emp{text-align:center;padding:44px 20px;color:var(--g2);}
+.emp .ico{font-size:2.6rem;margin-bottom:8px;opacity:.4;}
+.emp p{font-size:.85rem;}
+
+/* ─ QUICK ADD ─ */
+.qb{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap;background:linear-gradient(135deg,var(--b3),var(--b2));border:1px solid var(--y);border-radius:var(--rl);padding:16px;margin-bottom:22px;box-shadow:var(--sy);}
+.qbt{font-family:var(--fd);font-size:1.02rem;color:var(--y);margin-bottom:10px;letter-spacing:1px;width:100%;}
+.qb .fm{flex:1;min-width:115px;}
+
+/* ─ PROGRESS ─ */
+.pbw{margin-bottom:10px;}
+.pbl{display:flex;justify-content:space-between;font-size:.74rem;color:var(--g3);margin-bottom:4px;}
+.pbr{height:6px;background:var(--b5);border-radius:3px;overflow:hidden;}
+.pf{height:100%;background:var(--y);border-radius:3px;transition:width .5s ease;}
+.pf.bl2{background:var(--blu);} .pf.gr2{background:var(--grn);} .pf.or2{background:var(--orn);}
+
+/* ─ CARRIER BOARD ─ */
+.cbrd{display:flex;flex-direction:column;gap:6px;}
+.cr{display:flex;align-items:center;gap:11px;padding:8px 11px;background:var(--b4);border-radius:var(--r);transition:var(--tr);}
+.cr:hover{background:var(--b5);}
+.crk{font-family:var(--fd);font-size:.95rem;color:var(--y);width:20px;text-align:center;}
+.crn{flex:1;font-weight:600;font-size:.84rem;}
+.crc{font-family:var(--fm);font-size:.75rem;color:var(--y);background:#FFD60012;padding:2px 7px;border-radius:4px;}
+
+/* ─ EXPORT CARD ─ */
+.ec{background:var(--b3);border:1px solid var(--b5);border-radius:var(--rl);padding:18px;display:flex;align-items:center;gap:14px;transition:var(--tr);cursor:pointer;}
+.ec:hover{border-color:var(--y);box-shadow:var(--sy);}
+.ei{width:48px;height:48px;background:var(--y);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
+.et .etl{font-weight:700;font-size:.9rem;margin-bottom:2px;}
+.et .etd{font-size:.76rem;color:var(--g3);}
+
+/* ─ TOAST ─ */
+#tc{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:6px;z-index:9999;}
+.toast{background:var(--b3);border:1px solid var(--b5);border-left:3px solid var(--y);border-radius:var(--r);padding:10px 14px;min-width:210px;max-width:310px;font-size:.8rem;color:var(--w);box-shadow:var(--sh);animation:ts .2s ease forwards;}
+.toast.ok{border-left-color:var(--grn);} .toast.err{border-left-color:var(--red);}
+@keyframes ts{from{transform:translateX(110%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+/* ─ MODALS ─ */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.mo.open{display:flex;}
+.md{background:var(--b3);border:1px solid var(--b5);border-radius:var(--rl);padding:24px;width:95%;max-width:480px;box-shadow:var(--sh);animation:fu .18s ease;max-height:90vh;overflow-y:auto;}
+.md h3{font-family:var(--fd);font-size:1.35rem;color:var(--y);margin-bottom:14px;}
+.md-del{border-color:#FF3B3040;} .md-del h3{color:var(--red);}
+.dzone{background:#FF3B3010;border:1px solid #FF3B3030;border-radius:var(--r);padding:12px;margin:10px 0;font-size:.81rem;color:var(--g4);line-height:1.6;}
+.dzone strong{color:var(--red);}
+.md-dsp{max-width:540px;}
+.dsp-info{background:var(--b4);border-radius:var(--r);padding:14px;margin-bottom:14px;}
+.dsp-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--b5);font-size:.83rem;}
+.dsp-row:last-child{border-bottom:none;}
+.dsp-row .lbl{color:var(--g3);}
+.dsp-row .val{font-weight:600;color:var(--w);}
+.dsp-count{background:linear-gradient(135deg,#FFD60015,#FFD60005);border:1px solid #FFD60030;border-radius:var(--r);padding:12px;text-align:center;margin-bottom:14px;}
+.dsp-count .num{font-family:var(--fd);font-size:2.4rem;color:var(--y);line-height:1;}
+.dsp-count .sub{font-size:.75rem;color:var(--g3);margin-top:3px;}
+
+/* ─ CENTRAL ─ */
+.hero{background:linear-gradient(135deg,var(--b3) 0%,var(--b2) 50%,var(--b3) 100%);border:1px solid var(--b5);border-radius:var(--rl);padding:32px 28px;margin-bottom:20px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;top:-50px;right:-40px;width:220px;height:220px;background:radial-gradient(circle,rgba(255,214,0,.07),transparent 70%);pointer-events:none;}
+.hgr{font-size:.7rem;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--y);margin-bottom:7px;}
+.ht{font-family:var(--fd);font-size:2.8rem;letter-spacing:2px;line-height:1.05;margin-bottom:8px;}
+.ht span{color:var(--y);}
+.hs{font-size:.88rem;color:var(--g3);max-width:480px;line-height:1.75;margin-bottom:18px;}
+.ha{display:flex;gap:9px;flex-wrap:wrap;}
+.hdate{position:absolute;top:24px;right:24px;text-align:right;}
+.hdd{font-family:var(--fd);font-size:2.2rem;color:var(--y);line-height:1;}
+.hdm{font-size:.68rem;letter-spacing:2px;color:var(--g3);text-transform:uppercase;}
+.qsg{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:20px;}
+.qsc{background:var(--b3);border:1px solid var(--b5);border-radius:var(--rl);padding:14px;text-align:center;transition:var(--tr);}
+.qsc:hover{border-color:var(--y);}
+.qsv{font-family:var(--fd);font-size:2rem;color:var(--y);}
+.qsl{font-size:.66rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--g3);margin-top:3px;}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11px;}
+.gc{background:var(--b3);border:1px solid var(--b5);border-radius:var(--rl);padding:15px;}
+.gc .gst{width:26px;height:26px;background:var(--y);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:1rem;color:var(--bk);margin-bottom:8px;}
+.gc .gt{font-weight:700;font-size:.84rem;margin-bottom:4px;color:var(--w);}
+.gc .gd{font-size:.76rem;color:var(--g3);line-height:1.65;}
+
+/* ─ DESPACHO PAGE ─ */
+.route-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;}
+.route-card{background:var(--b3);border:1px solid var(--b5);border-radius:var(--rl);padding:18px;transition:var(--tr);display:flex;flex-direction:column;gap:10px;}
+.route-card:hover{border-color:var(--b4);box-shadow:0 2px 16px rgba(0,0,0,.3);}
+.rc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.rc-name{font-family:var(--fd);font-size:1.2rem;letter-spacing:.5px;color:var(--w);}
+.rc-actions{display:flex;gap:5px;flex-shrink:0;}
+.rc-driver{font-size:.82rem;color:var(--g3);display:flex;align-items:center;gap:6px;}
+.rc-carrier-tags{display:flex;flex-wrap:wrap;gap:5px;}
+.rc-carrier-tag{padding:3px 8px;background:var(--b4);border:1px solid var(--b5);border-radius:20px;font-size:.72rem;color:var(--g4);}
+.rc-count{display:flex;align-items:center;justify-content:space-between;background:var(--b4);border-radius:var(--r);padding:10px 13px;margin-top:4px;}
+.rc-count .num{font-family:var(--fd);font-size:1.6rem;color:var(--y);}
+.rc-count .lbl{font-size:.7rem;color:var(--g3);text-align:right;}
+.rc-dispatch-btn{width:100%;padding:10px;background:var(--y);border:none;border-radius:var(--r);font-family:var(--fb);font-size:.88rem;font-weight:700;color:var(--bk);cursor:pointer;transition:var(--tr);}
+.rc-dispatch-btn:hover{background:var(--yd);transform:translateY(-1px);box-shadow:0 4px 12px rgba(255,214,0,.3);}
+.rc-dispatch-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+.route-empty{text-align:center;padding:60px 20px;color:var(--g2);}
+.route-empty .ico{font-size:3rem;margin-bottom:10px;opacity:.35;}
+.route-empty p{font-size:.86rem;margin-bottom:16px;}
+
+/* ─ SYSINFO ─ */
+.syr{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--b5);font-size:.83rem;}
+.syr:last-child{border-bottom:none;}
+.syr .slb2{color:var(--g3);}
+.syr .svl{font-family:var(--fm);color:var(--y);font-size:.8rem;}
+.snote{background:#0A84FF10;border:1px solid #0A84FF30;border-radius:var(--r);padding:12px;font-size:.8rem;color:var(--g4);line-height:1.65;margin-top:12px;}
+.snote strong{color:var(--blu);}
+
+/* obs cell */
+.obst{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem;color:var(--g3);font-style:italic;cursor:help;}
+
+/* ─ LOADING OVERLAY ─ */
+#lov{position:fixed;inset:0;background:rgba(10,10,10,.97);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+.ld-logo{width:52px;height:52px;background:var(--y);border-radius:12px;display:flex;align-items:center;justify-content:center;animation:lp 1.4s ease infinite;}
+.ld-logo svg{width:28px;height:28px;}
+@keyframes lp{0%,100%{box-shadow:0 0 0 0 rgba(255,214,0,.4);}50%{box-shadow:0 0 0 18px rgba(255,214,0,0);}}
+.ld-title{font-family:var(--fd);font-size:1.7rem;color:var(--y);letter-spacing:2px;}
+.ld-msg{font-size:.82rem;color:var(--g3);font-family:var(--fm);}
+.db-dot{width:7px;height:7px;border-radius:50%;background:var(--g1);display:inline-block;margin-right:5px;transition:background .3s;}
+.db-dot.on{background:var(--grn);box-shadow:0 0 5px var(--grn);}
+.db-dot.off{background:var(--red);}
+
+/* ══════════════════════════════════
+   MOBILE  ≤ 768px
+   (desktop acima de 768px inalterado)
+══════════════════════════════════ */
+/* hamburger — escondido no desktop */
+#ham{display:none;flex-direction:column;justify-content:center;gap:5px;width:38px;height:38px;background:none;border:1px solid var(--b5);border-radius:var(--r);cursor:pointer;padding:7px;flex-shrink:0;transition:var(--tr);}
+#ham:hover{border-color:var(--y);}
+#ham span{display:block;height:2px;background:var(--g4);border-radius:2px;transition:var(--tr);}
+#ham.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+#ham.open span:nth-child(2){opacity:0;}
+#ham.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+/* sidebar overlay — só aparece no mobile */
+#sb-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;backdrop-filter:blur(2px);}
+#sb-ov.open{display:block;}
+
+@media(max-width:768px){
+  /* ── sidebar ── */
+  #sb{transform:translateX(-222px);transition:transform .25s cubic-bezier(.4,0,.2,1);z-index:200;box-shadow:none;}
+  #sb.open{transform:translateX(0);box-shadow:6px 0 28px rgba(0,0,0,.6);}
+  /* ── main ── */
+  #main{margin-left:0;}
+  /* ── topbar ── */
+  .topbar{padding:0 12px;gap:8px;}
+  .tbt{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dbd{display:none;}
+  #ham{display:flex;}
+  .topbar .btn.by{padding:7px 10px;font-size:.76rem;white-space:nowrap;flex-shrink:0;}
+  /* ── page content ── */
+  .pc{padding:12px;}
+  /* ── stat grid ── */
+  .sg{grid-template-columns:1fr 1fr;gap:9px;}
+  .sc{padding:12px;}
+  .sv{font-size:2rem;}
+  .si{font-size:1.5rem;}
+  /* ── 2-col and 3-col grids → 1 col ── */
+  .g2,.g3{grid-template-columns:1fr;gap:11px;}
+  /* ── form grids → 1 col ── */
+  .fg,.fg3{grid-template-columns:1fr;gap:9px;}
+  .fm.full{grid-column:1;}
+  /* ── quick add bar ── */
+  .qb{flex-direction:column;gap:9px;padding:14px;}
+  .qb .fm{min-width:unset;width:100%;flex:none;}
+  .qb .btn.by{width:100%;justify-content:center;height:44px;font-size:.88rem;}
+  .qbt{margin-bottom:2px;font-size:.95rem;}
+  /* ── hero ── */
+  .hdate{display:none;}
+  .ht{font-size:1.9rem;}
+  .hs{font-size:.82rem;}
+  .hero{padding:20px 16px;}
+  .ha{gap:7px;}
+  .ha .btn{font-size:.8rem;padding:7px 12px;}
+  /* ── quick stats (central) ── */
+  .qsg{grid-template-columns:1fr 1fr 1fr;gap:7px;}
+  .qsv{font-size:1.55rem;}
+  .qsc{padding:11px 10px;}
+  .qsl{font-size:.55rem;letter-spacing:.6px;}
+  /* ── guide grid → 2 col ── */
+  .ggrid{grid-template-columns:1fr 1fr;gap:9px;}
+  .gc{padding:12px;}
+  /* ── charts shorter on mobile ── */
+  .cb{height:195px;}
+  .cbs{height:155px;}
+  /* ── tables: horizontal scroll, bigger touch targets ── */
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  tbody td{padding:10px 10px;}
+  thead th{padding:8px 10px;}
+  /* ── pagination ── */
+  .pag{flex-direction:column;align-items:flex-start;gap:7px;}
+  .pb{padding:7px 12px;min-width:36px;text-align:center;}
+  /* ── filter bar ── */
+  .fb{gap:8px;padding:11px;}
+  .fb .fm{min-width:calc(50% - 5px);}
+  .fb .btn.bo{width:100%;}
+  /* ── route grid ── */
+  .route-grid{grid-template-columns:1fr;}
+  /* ── route card touch ── */
+  .rc-dispatch-btn{padding:12px;font-size:.9rem;}
+  /* ── export grid ── */
+  #page-exportar [style*="grid"]{grid-template-columns:1fr!important;}
+  .ec{padding:14px;gap:12px;}
+  .ei{width:42px;height:42px;font-size:1.25rem;}
+  /* ── modals ── */
+  .md{padding:16px;margin:10px;width:calc(100% - 20px);max-width:unset;}
+  .md h3{font-size:1.15rem;}
+  .md-dsp{max-width:unset;}
+  /* ── checkboxes in modal ── */
+  .chk-grid{grid-template-columns:1fr;}
+  .chk-row{padding:10px 12px;}
+  /* ── section titles ── */
+  .stit{font-size:1.15rem;margin-bottom:11px;}
+  /* ── cards ── */
+  .card{padding:13px;}
+  .ch{margin-bottom:11px;padding-bottom:9px;flex-wrap:wrap;gap:7px;}
+  /* ── weight selector ── */
+  .wo{padding:7px 10px;font-size:.74rem;}
+  /* ── buttons in card headers ── */
+  .ch .btn{font-size:.72rem;padding:4px 9px;}
+  /* ── page headers with flex ── */
+  .fx.jb{flex-wrap:wrap;gap:8px;}
+  /* ── carrier chips in config ── */
+  .cl{gap:6px;}
+  .cc{font-size:.76rem;padding:5px 10px;}
+  /* ── sys info ── */
+  .syr{font-size:.8rem;}
+  /* ── loading overlay ── */
+  .ld-title{font-size:1.4rem;}
+  /* ── toast ── */
+  #tc{bottom:14px;right:14px;left:14px;}
+  .toast{min-width:unset;max-width:unset;width:100%;}
+/* ── very small phones ≤ 380px ── */
+@media(max-width:380px){
+  .qsg{grid-template-columns:1fr;gap:7px;}
+  .qsc{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 13px;}
+  .qsv{font-size:1.8rem;}
+  .qsl{font-size:.65rem;letter-spacing:.8px;}
+  .sg{grid-template-columns:1fr;}
+  .ggrid{grid-template-columns:1fr;}
+  .ha{flex-direction:column;}
+  .ha .btn{width:100%;justify-content:center;}
+  .tbt{font-size:.85rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sb">
+  <div class="la">
+    <div class="lbx">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3L3 8l9 5 9-5-9-5zM3 16l9 5 9-5M3 12l9 5 9-5" stroke="black" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div><div class="ltn">Ponto24</div><div class="lts">Logística</div></div>
+  </div>
+  <ul class="nl">
+    <li class="nsl">Principal</li>
+    <li><button class="nb active" data-page="central"><span class="ic">🎯</span> Central</button></li>
+    <li><button class="nb" data-page="dashboard"><span class="ic">📊</span> Dashboard</button></li>
+    <li><button class="nb" data-page="lancamento"><span class="ic">📦</span> Lançar Pacote</button></li>
+    <li><button class="nb" data-page="despacho"><span class="ic">🚛</span> Despachar</button></li>
+    <li class="nsl">Gestão</li>
+    <li><button class="nb" data-page="historico"><span class="ic">📋</span> Histórico</button></li>
+    <li><button class="nb" data-page="relatorios"><span class="ic">📈</span> Relatórios</button></li>
+    <li class="nsl">Sistema</li>
+    <li><button class="nb" data-page="exportar"><span class="ic">⬇️</span> Exportar</button></li>
+    <li><button class="nb" data-page="config"><span class="ic">⚙️</span> Configurações</button></li>
+  </ul>
+  <div class="sf"><span>v2.1.0 <span class="db-dot" id="dbdot"></span></span><span id="clk">--:--:--</span></div>
+</nav>
+
+<!-- SIDEBAR OVERLAY (mobile) -->
+<div id="sb-ov"></div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <button id="ham" aria-label="Menu"><span></span><span></span><span></span></button>
+    <div class="tbt">Ponto<span>24</span> — Sistema de Coleta</div>
+    <div class="dbd" id="tbd">--</div>
+    <button class="btn by" onclick="switchPage('lancamento')">+ Novo Pacote</button>
+  </div>
+  <div class="pc">
+
+    <!-- PAGE: CENTRAL -->
+    <div class="page active" id="page-central">
+      <div class="hero">
+        <div class="hdate"><div class="hdd" id="hdd">--</div><div class="hdm" id="hdm">---</div></div>
+        <div class="hgr">Bem-vindo ao sistema</div>
+        <div class="ht">Central de<br><span>Operações</span></div>
+        <div class="hs">Gerencie os recebimentos e despachos do ponto de coleta em tempo real.</div>
+        <div class="ha">
+          <button class="btn by" onclick="switchPage('lancamento')">📦 Lançar Pacote</button>
+          <button class="btn bo" onclick="switchPage('despacho')">🚛 Despachar</button>
+          <button class="btn bo" onclick="switchPage('dashboard')">📊 Dashboard</button>
+        </div>
+      </div>
+      <div class="qsg" id="cstats">
+        <div class="qsc"><div class="qsv">–</div><div class="qsl">📦 Recebidos Hoje</div></div>
+        <div class="qsc"><div class="qsv" style="color:var(--orn)">–</div><div class="qsl">🏠 No Ponto Agora</div></div>
+        <div class="qsc"><div class="qsv" style="color:var(--grn)">–</div><div class="qsl">✅ Despachados Hoje</div></div>
+      </div>
+      <div style="font-family:var(--fd);font-size:1rem;letter-spacing:.8px;margin-bottom:10px;color:var(--g3)">Como <span style="color:var(--y)">Usar</span></div>
+      <div class="ggrid">
+        <div class="gc"><div class="gst">1</div><div class="gt">Receber Pacote</div><div class="gd">Use o <strong style="color:var(--y)">Lançamento Rápido</strong> para registrar em segundos ao receber um pedido.</div></div>
+        <div class="gc"><div class="gst">2</div><div class="gt">Em Posse</div><div class="gd">Pacotes <strong style="color:var(--orn)">Em Posse</strong> estão aguardando a transportadora buscar.</div></div>
+        <div class="gc"><div class="gst">3</div><div class="gt">Despachar em Lote</div><div class="gd">Na aba <strong style="color:var(--y)">Despachar</strong>, configure rotas de coleta e despache tudo de uma vez.</div></div>
+        <div class="gc"><div class="gst">4</div><div class="gt">Exportar</div><div class="gd">Gere <strong style="color:var(--y)">relatórios em Excel</strong> por transportadora, dia ou faixa de peso.</div></div>
+      </div>
+    </div>
+
+    <!-- PAGE: DASHBOARD -->
+    <div class="page" id="page-dashboard">
+      <div class="stit">Dashboard <span>Operacional</span></div>
+      <div class="sg" id="sg"></div>
+      <div class="g2 mb16">
+        <div class="card">
+          <div class="ch">
+            <div class="ct">Por <span class="d">Transportadora</span></div>
+            <select class="fc" style="width:auto;padding:4px 9px;font-size:.73rem" id="cpf" onchange="updateDashboard()">
+              <option value="today">Hoje</option><option value="week">7 dias</option>
+              <option value="month" selected>30 dias</option><option value="all">Todos</option>
+            </select>
+          </div>
+          <div class="cb"><canvas id="chC"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div class="ct">Distribuição de <span class="d">Peso</span></div></div>
+          <div class="cb"><canvas id="chW"></canvas></div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch"><div class="ct">Pacotes por <span class="d">Dia</span></div></div>
+          <div class="cb"><canvas id="chD"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div class="ct">Top <span class="d">Transportadoras</span></div></div>
+          <div class="cbrd" id="tcp"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: LANÇAMENTO -->
+    <div class="page" id="page-lancamento">
+      <div class="stit">Lançar <span>Pacote</span></div>
+      <div class="qb">
+        <div class="qbt">⚡ Lançamento Rápido</div>
+        <div class="fm" style="flex:1.3;min-width:145px"><label class="fl">Transportadora *</label><select class="fc" id="qca"></select></div>
+        <div class="fm" style="min-width:122px"><label class="fl">Data *</label><input type="date" class="fc" id="qda"></div>
+        <div class="fm" style="flex:.85;min-width:110px"><label class="fl">Peso *</label>
+          <select class="fc" id="qwa">
+            <option value="0-5">≤ 5 kg</option><option value="5-10">5–10 kg</option><option value="10-15">10–15 kg</option>
+            <option value="15-20">15–20 kg</option><option value="20-25">20–25 kg</option>
+            <option value="25-30">25–30 kg</option><option value="30-35">30–35 kg</option>
+          </select>
+        </div>
+        <div class="fm" style="max-width:80px"><label class="fl">Qtd</label><input type="number" class="fc" id="qqa" value="1" min="1" max="999"></div>
+        <button class="btn by" style="min-width:120px;height:38px;align-self:flex-end" onclick="quickAdd()">+ Adicionar</button>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ct">Cadastro <span class="d">Completo</span></div><span class="tsm tg">Campos detalhados</span></div>
+        <div class="fg mb16">
+          <div class="fm"><label class="fl">Transportadora *</label><select class="fc" id="fca"></select></div>
+          <div class="fm"><label class="fl">Data de Recebimento *</label><input type="date" class="fc" id="fda"></div>
+          <div class="fm"><label class="fl">Remetente</label><input type="text" class="fc" id="fra" placeholder="Nome de quem enviou"></div>
+          <div class="fm"><label class="fl">Quantidade *</label><input type="number" class="fc" id="fqa" placeholder="Ex: 3" min="1" max="999"></div>
+          <div class="fm full"><label class="fl">Faixa de Peso *</label>
+            <div class="ws" id="fwa">
+              <div class="wo sel" data-w="0-5">≤ 5 kg</div><div class="wo" data-w="5-10">5–10 kg</div><div class="wo" data-w="10-15">10–15 kg</div>
+              <div class="wo" data-w="15-20">15–20 kg</div><div class="wo" data-w="20-25">20–25 kg</div>
+              <div class="wo" data-w="25-30">25–30 kg</div><div class="wo" data-w="30-35">30–35 kg</div>
+            </div>
+          </div>
+          <div class="fm full"><label class="fl">Observações <span style="text-transform:none;font-weight:400;color:var(--g2)">(aparece no histórico)</span></label>
+            <textarea class="fc" id="fna" placeholder="Avaria, urgência, instrução especial..."></textarea>
+          </div>
+        </div>
+        <div class="fx g8">
+          <button class="btn by" onclick="fullAdd()">💾 Salvar Pacote</button>
+          <button class="btn bo" onclick="clearForm()">Limpar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: DESPACHO -->
+    <div class="page" id="page-despacho">
+      <div class="fx jb mb16">
+        <div class="stit" style="margin-bottom:0">Despachar <span>Lotes</span></div>
+        <button class="btn by" onclick="openAddRoute()">+ Nova Rota de Coleta</button>
+      </div>
+      <p class="tg tsm mb16">Configure as rotas de coleta com motorista e transportadoras. Despache tudo de uma vez com um clique.</p>
+      <div id="route-grid" class="route-grid"></div>
+    </div>
+
+    <!-- PAGE: HISTÓRICO -->
+    <div class="page" id="page-historico">
+      <div class="fx jb mb16">
+        <div class="stit" style="margin-bottom:0">Histórico de <span>Pacotes</span></div>
+        <button class="btn bo" onclick="switchPage('exportar')">⬇️ Exportar</button>
+      </div>
+      <div class="fb">
+        <div class="fm"><label class="fl">Data Início</label><input type="date" class="fc" id="hdf" onchange="renderHistory()"></div>
+        <div class="fm"><label class="fl">Data Fim</label><input type="date" class="fc" id="hdt" onchange="renderHistory()"></div>
+        <div class="fm"><label class="fl">Transportadora</label><select class="fc" id="hca" onchange="renderHistory()"><option value="">Todas</option></select></div>
+        <div class="fm"><label class="fl">Peso</label>
+          <select class="fc" id="hwa" onchange="renderHistory()">
+            <option value="">Todos</option><option value="0-5">≤ 5 kg</option><option value="5-10">5–10 kg</option>
+            <option value="10-15">10–15 kg</option><option value="15-20">15–20 kg</option>
+            <option value="20-25">20–25 kg</option><option value="25-30">25–30 kg</option><option value="30-35">30–35 kg</option>
+          </select>
+        </div>
+        <div class="fm"><label class="fl">Status</label>
+          <select class="fc" id="hst" onchange="renderHistory()">
+            <option value="">Todos</option><option value="em_posse">Em Posse</option><option value="despachado">Despachado</option>
+          </select>
+        </div>
+        <div class="fm"><label class="fl">Buscar</label><input type="text" class="fc" id="hsr" placeholder="Remetente, obs..." oninput="renderHistory()"></div>
+        <button class="btn bo bsm" style="align-self:flex-end" onclick="clearFilters()">✕ Limpar</button>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ct">Registros <span class="d">Encontrados</span></div><span id="hcnt" class="tg tsm"></span></div>
+        <div class="tw">
+          <table>
+            <thead><tr><th>#</th><th>Data</th><th>Transportadora</th><th>Remetente</th><th>Peso</th><th>Qtd</th><th>Status</th><th>Observação</th><th>Ações</th></tr></thead>
+            <tbody id="htb"></tbody>
+          </table>
+        </div>
+        <div id="hemp" class="emp" style="display:none"><div class="ico">📭</div><p>Nenhum pacote encontrado.</p></div>
+        <div class="pag" id="pagc"></div>
+      </div>
+    </div>
+
+    <!-- PAGE: RELATÓRIOS -->
+    <div class="page" id="page-relatorios">
+      <div class="stit">Relatórios <span>Analíticos</span></div>
+      <div class="fb mb16">
+        <div class="fm"><label class="fl">Período Início</label><input type="date" class="fc" id="rf" onchange="updateReports()"></div>
+        <div class="fm"><label class="fl">Período Fim</label><input type="date" class="fc" id="rt" onchange="updateReports()"></div>
+        <div class="fm"><label class="fl">Transportadora</label><select class="fc" id="rca" onchange="updateReports()"><option value="">Todas</option></select></div>
+      </div>
+      <div class="sg" id="rsg"></div>
+      <div class="g2 mb16">
+        <div class="card"><div class="ch"><div class="ct">Por <span class="d">Transportadora</span></div></div><div class="cb"><canvas id="rchC"></canvas></div></div>
+        <div class="card"><div class="ch"><div class="ct">Evolução <span class="d">Diária</span></div></div><div class="cb"><canvas id="rchL"></canvas></div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><div class="ch"><div class="ct">Faixas de <span class="d">Peso</span></div></div><div id="wbrs" style="margin-top:4px"></div></div>
+        <div class="card"><div class="ch"><div class="ct">Status dos <span class="d">Pacotes</span></div></div><div class="cbs"><canvas id="rchS"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- PAGE: EXPORTAR -->
+    <div class="page" id="page-exportar">
+      <div class="stit">Exportar <span>Dados</span></div>
+      <p class="tg tsm mb16">Selecione o período e tipo de relatório para baixar o Excel.</p>
+      <div class="card mb16">
+        <div class="ch"><div class="ct">Filtrar <span class="d">Exportação</span></div></div>
+        <div class="fg">
+          <div class="fm"><label class="fl">Data Início</label><input type="date" class="fc" id="exf"></div>
+          <div class="fm"><label class="fl">Data Fim</label><input type="date" class="fc" id="ext"></div>
+          <div class="fm"><label class="fl">Transportadora</label><select class="fc" id="exc"><option value="">Todas</option></select></div>
+          <div class="fm"><label class="fl">Status</label><select class="fc" id="exs"><option value="">Todos</option><option value="em_posse">Em Posse</option><option value="despachado">Despachado</option></select></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
+        <div class="ec" onclick="exportData('full')"><div class="ei">📋</div><div class="et"><div class="etl">Relatório Completo</div><div class="etd">Todos os registros com detalhes</div></div></div>
+        <div class="ec" onclick="exportData('by_carrier')"><div class="ei">🚚</div><div class="et"><div class="etl">Por Transportadora</div><div class="etd">Resumo agrupado com totais</div></div></div>
+        <div class="ec" onclick="exportData('by_day')"><div class="ei">📅</div><div class="et"><div class="etl">Por Dia</div><div class="etd">Volume diário de pacotes</div></div></div>
+        <div class="ec" onclick="exportData('by_weight')"><div class="ei">⚖️</div><div class="et"><div class="etl">Por Faixa de Peso</div><div class="etd">Distribuição percentual</div></div></div>
+      </div>
+    </div>
+
+    <!-- PAGE: CONFIGURAÇÕES -->
+    <div class="page" id="page-config">
+      <div class="stit">Configurações <span>do Sistema</span></div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch"><div class="ct">Transportadoras <span class="d">Cadastradas</span></div><button class="btn by bsm" id="btn-add-carrier">+ Adicionar</button></div>
+          <div class="cl" id="clist"></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div class="ct">Informações do <span class="d">Sistema</span></div></div>
+          <div id="sysinfo"></div>
+          <div class="snote"><strong>☁️ Firebase Ativo</strong><br>Os dados estão salvos no Firebase Realtime Database — qualquer computador que abrir este arquivo verá os mesmos dados em tempo real. Sem perda de dados ao fechar o navegador.</div>
+          <div class="div"></div>
+          <div style="font-weight:700;font-size:.86rem;margin-bottom:9px;color:var(--red)">⚠️ Zona de Perigo</div>
+          <button class="btn bd" id="btn-open-delete">🗑️ Apagar Todos os Dados</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /pc -->
+</div><!-- /main -->
+
+<!-- LOADING OVERLAY -->
+<div id="lov">
+  <div class="ld-logo">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M12 3L3 8l9 5 9-5-9-5zM3 16l9 5 9-5M3 12l9 5 9-5" stroke="black" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="ld-title">PONTO24</div>
+  <div class="ld-msg" id="lov-msg">Conectando ao banco de dados...</div>
+</div>
+
+<div id="tc"></div>
+
+<!-- MODAL: Add carrier -->
+<div class="mo" id="mca">
+  <div class="md">
+    <h3>Nova Transportadora</h3>
+    <div class="fm mb16"><label class="fl">Nome *</label><input type="text" class="fc" id="ncn" placeholder="Ex: Jadlog, Correios..."></div>
+    <div class="fx g8"><button class="btn by" id="btn-save-carrier">Salvar</button><button class="btn bo" data-close="mca">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Add/Edit route -->
+<div class="mo" id="mrt">
+  <div class="md">
+    <h3 id="mrt-title">Nova Rota de Coleta</h3>
+    <input type="hidden" id="rt-edit-id">
+    <div class="fg mb12">
+      <div class="fm full"><label class="fl">Nome da Rota *</label><input type="text" class="fc" id="rt-nome" placeholder="Ex: Coleta Manhã, Correios Norte..."></div>
+      <div class="fm full"><label class="fl">Motorista</label><input type="text" class="fc" id="rt-motorista" placeholder="Nome do motorista ou empresa de coleta"></div>
+    </div>
+    <div class="fm mb16">
+      <label class="fl">Transportadoras Atendidas * <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--g2)">(quais etiquetas essa coleta pega)</span></label>
+      <div class="chk-grid" id="rt-chk-list"></div>
+    </div>
+    <div class="fx g8"><button class="btn by" id="btn-save-route">Salvar Rota</button><button class="btn bo" data-close="mrt">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Dispatch confirmation -->
+<div class="mo" id="mdsp">
+  <div class="md md-dsp">
+    <h3>🚀 Confirmar Despacho</h3>
+    <div class="dsp-count"><div class="num" id="dsp-num">0</div><div class="sub" id="dsp-sub">pacotes serão marcados como Despachado</div></div>
+    <div class="dsp-info" id="dsp-info"></div>
+    <div id="dsp-warn" style="display:none;background:#FF3B3015;border:1px solid #FF3B3040;border-radius:var(--r);padding:10px;font-size:.8rem;color:var(--red);margin-bottom:12px;"></div>
+    <div class="fx g8"><button class="btn by" id="btn-confirm-dsp">✅ Confirmar Despacho</button><button class="btn bo" data-close="mdsp">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Delete all data -->
+<div class="mo" id="mdel">
+  <div class="md md-del">
+    <h3>⚠️ Apagar Todos os Dados</h3>
+    <div class="dzone">Esta ação irá apagar <strong id="dcl">todos os registros</strong> permanentemente.<br><strong>NÃO pode ser desfeita.</strong></div>
+    <div class="fm mb16">
+      <label class="fl">Digite <strong style="color:var(--red);font-size:.82rem;letter-spacing:0">APAGAR</strong> para confirmar:</label>
+      <input type="text" class="fc" id="dci" placeholder="APAGAR" autocomplete="off">
+    </div>
+    <div class="fx g8">
+      <button class="btn bds" id="dcb" disabled>🗑️ Apagar Definitivamente</button>
+      <button class="btn bo" data-close="mdel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  FIREBASE — Realtime Database
+// ═══════════════════════════════════════════
+firebase.initializeApp({
+  apiKey: "AIzaSyAUiB2zRXChgrBtLIzDYnJbJPzTQmtADbo",
+  authDomain: "ponto24.firebaseapp.com",
+  databaseURL: "https://ponto24-default-rtdb.firebaseio.com",
+  projectId: "ponto24",
+  storageBucket: "ponto24.firebasestorage.app",
+  messagingSenderId: "669469021396",
+  appId: "1:669469021396:web:a70f40360895bc136b5741"
+});
+const db       = firebase.database();
+const pkgsRef  = db.ref('pkgs');
+const carsRef  = db.ref('cars');
+const routesRef= db.ref('routes');
+
+const DEFAULT_CARS = ['Correios','Jadlog','Total Express','Sequoia','Braspress','J&T Express','Mercado Envios','Shopee Express','Amazon Logística','Azul Cargo'];
+let pkgs = [], cars = [], routes = [];
+
+// ── Helpers to convert Firebase snapshot → array ──
+function snapToArr(snap) {
+  const v = snap.val();
+  if (!v) return [];
+  return Object.values(v).filter(Boolean);
+}
+function snapToCars(snap) {
+  const v = snap.val();
+  if (!v) return [];
+  if (Array.isArray(v)) return v.filter(Boolean);
+  return Object.values(v).filter(Boolean);
+}
+
+// ── Save functions (write only what changed) ──
+function savePkgs() {
+  const obj = {};
+  pkgs.forEach(p => { if (p && p.id) obj[p.id] = p; });
+  pkgsRef.set(obj).catch(e => toast('Erro ao salvar pacotes: ' + e.message, 'err'));
+}
+function saveCars() {
+  carsRef.set(cars).catch(e => toast('Erro ao salvar transportadoras: ' + e.message, 'err'));
+}
+function saveRoutes() {
+  const obj = {};
+  routes.forEach(r => { if (r && r.id) obj[r.id] = r; });
+  routesRef.set(obj).catch(e => toast('Erro ao salvar rotas: ' + e.message, 'err'));
+}
+function saveAll() { savePkgs(); saveCars(); saveRoutes(); }
+
+// ── Loading overlay ──
+function showLoading(msg) {
+  document.getElementById('lov').style.display = 'flex';
+  document.getElementById('lov-msg').textContent = msg || 'Conectando ao banco de dados...';
+}
+function hideLoading() {
+  document.getElementById('lov').style.display = 'none';
+}
+function showDBError(msg) {
+  const ov = document.getElementById('lov');
+  ov.style.display = 'flex';
+  ov.innerHTML = `<div style="text-align:center;padding:24px;max-width:380px">
+    <div style="font-size:2.5rem;margin-bottom:12px">⚠️</div>
+    <div style="font-family:var(--fd);font-size:1.4rem;color:var(--red);margin-bottom:8px">Erro de Conexão</div>
+    <div style="font-size:.82rem;color:var(--g3);margin-bottom:20px;line-height:1.6">${escH(msg)}<br><br>Verifique se as <strong style="color:var(--w)">Regras do Realtime Database</strong> estão configuradas como <code style="color:var(--y)">.read: true, .write: true</code></div>
+    <button onclick="location.reload()" style="padding:10px 22px;background:var(--y);color:var(--bk);border:none;border-radius:8px;font-weight:700;font-size:.9rem;cursor:pointer">🔄 Tentar Novamente</button>
+  </div>`;
+}
+function setDbDot(online) {
+  const d = document.getElementById('dbdot');
+  if (d) { d.className = 'db-dot ' + (online ? 'on' : 'off'); d.title = online ? 'Firebase conectado' : 'Sem conexão'; }
+}
+
+// ── Refresh current visible page when remote data changes ──
+function refreshCurrentPage() {
+  const pg = document.querySelector('.nb.active')?.dataset?.page;
+  if (pg === 'central')   updCentral();
+  if (pg === 'dashboard') updateDashboard();
+  if (pg === 'despacho')  renderDespacho();
+  if (pg === 'historico') renderHistory(false);
+  if (pg === 'relatorios') updateReports();
+  if (pg === 'config')    renderConfig();
+}
+function refreshAllSelects() {
+  ['qca','fca'].forEach(id => popSel(id));
+  ['hca','rca','exc'].forEach(id => popSel(id, true));
+  buildRouteCheckboxes([]); // reset route checkboxes
+}
+
+// ═══════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function today() { return new Date().toISOString().slice(0, 10); }
+function fmtD(iso) { if (!iso) return '—'; const [y,m,d] = iso.split('-'); return `${d}/${m}/${y}`; }
+function escH(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function toast(msg, type='') {
+  const c = document.getElementById('tc');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type; t.textContent = msg; c.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+const WL = {'0-5':'≤ 5 kg','5-10':'5–10 kg','10-15':'10–15 kg','15-20':'15–20 kg','20-25':'20–25 kg','25-30':'25–30 kg','30-35':'30–35 kg'};
+const WK = Object.keys(WL);
+const YP = ['#FFD600','#FFC107','#FFAB00','#FF8F00','#E65100','#FFB300','#FF6F00','#FFE57F','#FFF176','#FFCC02'];
+
+// ═══════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════
+function updClock() {
+  const n = new Date();
+  document.getElementById('clk').textContent = n.toTimeString().slice(0,8);
+  document.getElementById('tbd').textContent = n.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+  const hd = document.getElementById('hdd'), hm = document.getElementById('hdm');
+  if (hd) hd.textContent = n.toLocaleDateString('pt-BR',{day:'2-digit'});
+  if (hm) hm.textContent = n.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+}
+setInterval(updClock, 1000); updClock();
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+function switchPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelector(`.nb[data-page="${id}"]`).classList.add('active');
+  if (id === 'central')    updCentral();
+  if (id === 'dashboard')  updateDashboard();
+  if (id === 'lancamento') initLancForm();
+  if (id === 'despacho')   renderDespacho();
+  if (id === 'historico')  { popSel('hca', true); renderHistory(); }
+  if (id === 'relatorios') { popSel('rca', true); initReportDates(); updateReports(); }
+  if (id === 'exportar')   { popSel('exc', true); initExportDates(); }
+  if (id === 'config')     renderConfig();
+}
+document.querySelectorAll('.nb').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.page)));
+
+// populate a <select> with carriers
+function popSel(id, withAll = false) {
+  const el = document.getElementById(id); if (!el) return;
+  const cv = el.value;
+  el.innerHTML = withAll ? '<option value="">Todas</option>' : '';
+  cars.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    if (c === cv) o.selected = true;
+    el.appendChild(o);
+  });
+}
+
+function initLancForm() {
+  popSel('qca'); popSel('fca');
+  if (!document.getElementById('qda').value) document.getElementById('qda').value = today();
+  if (!document.getElementById('fda').value) document.getElementById('fda').value = today();
+}
+
+function initReportDates() {
+  if (!document.getElementById('rf').value) { const d = new Date(); d.setDate(d.getDate()-29); document.getElementById('rf').value = d.toISOString().slice(0,10); }
+  if (!document.getElementById('rt').value) document.getElementById('rt').value = today();
+}
+function initExportDates() {
+  if (!document.getElementById('exf').value) { const d = new Date(); d.setDate(d.getDate()-29); document.getElementById('exf').value = d.toISOString().slice(0,10); }
+  if (!document.getElementById('ext').value) document.getElementById('ext').value = today();
+}
+
+// ═══════════════════════════════════════════
+//  CENTRAL
+// ═══════════════════════════════════════════
+function updCentral() {
+  const t = today();
+  const rH = pkgs.filter(p => p.date === t).reduce((s,p) => s+(p.qty||1), 0);
+  const eP = pkgs.filter(p => p.status === 'em_posse').reduce((s,p) => s+(p.qty||1), 0);
+  const dH = pkgs.filter(p => p.status === 'despachado' && p.despachado_em && new Date(p.despachado_em).toISOString().slice(0,10) === t).reduce((s,p) => s+(p.qty||1), 0);
+  document.getElementById('cstats').innerHTML = `
+    <div class="qsc"><div class="qsv">${rH}</div><div class="qsl">📦 Recebidos Hoje</div></div>
+    <div class="qsc"><div class="qsv" style="color:var(--orn)">${eP}</div><div class="qsl">🏠 No Ponto Agora</div></div>
+    <div class="qsc"><div class="qsv" style="color:var(--grn)">${dH}</div><div class="qsl">✅ Despachados Hoje</div></div>`;
+}
+
+// ═══════════════════════════════════════════
+//  LANÇAMENTO
+// ═══════════════════════════════════════════
+function quickAdd() {
+  const c = document.getElementById('qca').value;
+  const d = document.getElementById('qda').value;
+  const w = document.getElementById('qwa').value;
+  const q = parseInt(document.getElementById('qqa').value) || 1;
+  if (!c || !d || !w) { toast('Preencha os campos obrigatórios!', 'err'); return; }
+  pkgs.push({ id: uid(), carrier: c, date: d, weight: w, qty: q, remetente: '—', status: 'em_posse', notes: '', createdAt: Date.now() });
+  saveAll();
+  document.getElementById('qqa').value = '1';
+  document.getElementById('qda').value = today();
+  toast(`✅ ${q} pacote(s) lançado(s)!`, 'ok');
+}
+
+function fullAdd() {
+  const c = document.getElementById('fca').value;
+  const d = document.getElementById('fda').value;
+  const rem = document.getElementById('fra').value.trim();
+  const qv = document.getElementById('fqa').value;
+  const q = parseInt(qv);
+  const w = document.querySelector('#fwa .wo.sel')?.dataset?.w;
+  const nt = document.getElementById('fna').value.trim();
+  if (!c || !d || !w) { toast('Preencha os campos obrigatórios!', 'err'); return; }
+  if (!qv || isNaN(q) || q < 1) { toast('Informe a quantidade!', 'err'); return; }
+  pkgs.push({ id: uid(), carrier: c, date: d, weight: w, qty: q, remetente: rem || '—', status: 'em_posse', notes: nt, createdAt: Date.now() });
+  saveAll();
+  toast(`✅ ${q} pacote(s) cadastrado(s)!`, 'ok');
+  clearForm();
+}
+function clearForm() {
+  ['fra','fna','fqa'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+  document.getElementById('fda').value = today();
+  document.querySelectorAll('#fwa .wo').forEach((o, i) => o.classList.toggle('sel', i === 0));
+}
+document.getElementById('fwa').addEventListener('click', e => {
+  if (!e.target.classList.contains('wo')) return;
+  document.querySelectorAll('#fwa .wo').forEach(o => o.classList.remove('sel'));
+  e.target.classList.add('sel');
+});
+
+// ═══════════════════════════════════════════
+//  DESPACHO — ROTAS DE COLETA
+// ═══════════════════════════════════════════
+function renderDespacho() {
+  const grid = document.getElementById('route-grid');
+  if (!routes.length) {
+    grid.innerHTML = `<div class="route-empty" style="grid-column:1/-1"><div class="ico">🚛</div><p>Nenhuma rota de coleta cadastrada ainda.</p><button class="btn by" onclick="openAddRoute()">+ Criar Primeira Rota</button></div>`;
+    return;
+  }
+  grid.innerHTML = routes.map(r => {
+    const pending = pkgs.filter(p => p.status === 'em_posse' && r.transportadoras.includes(p.carrier)).reduce((s,p) => s+(p.qty||1), 0);
+    const tags = r.transportadoras.map(t => `<span class="rc-carrier-tag">${escH(t)}</span>`).join('');
+    const driver = r.motorista ? `<div class="rc-driver">👤 ${escH(r.motorista)}</div>` : '';
+    return `<div class="route-card" data-id="${escH(r.id)}">
+      <div class="rc-top">
+        <div class="rc-name">${escH(r.nome)}</div>
+        <div class="rc-actions">
+          <button class="btn bo bsm rc-edit" data-id="${escH(r.id)}" title="Editar">✏️</button>
+          <button class="btn bd bsm rc-del" data-id="${escH(r.id)}" title="Remover">🗑️</button>
+        </div>
+      </div>
+      ${driver}
+      <div class="rc-carrier-tags">${tags || '<span class="tg tsm">Sem transportadoras</span>'}</div>
+      <div class="rc-count">
+        <div><div class="num">${pending}</div></div>
+        <div class="lbl">pacotes em posse<br>prontos p/ despacho</div>
+      </div>
+      <button class="rc-dispatch-btn" data-id="${escH(r.id)}" ${pending === 0 ? 'disabled' : ''}>🚀 Despachar Agora</button>
+    </div>`;
+  }).join('');
+}
+
+// event delegation for route cards
+document.getElementById('route-grid').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  if (!id) return;
+  if (btn.classList.contains('rc-edit')) editRoute(id);
+  else if (btn.classList.contains('rc-del')) deleteRoute(id);
+  else if (btn.classList.contains('rc-dispatch-btn')) openDispatch(id);
+});
+
+function openAddRoute() {
+  document.getElementById('mrt-title').textContent = 'Nova Rota de Coleta';
+  document.getElementById('rt-edit-id').value = '';
+  document.getElementById('rt-nome').value = '';
+  document.getElementById('rt-motorista').value = '';
+  buildRouteCheckboxes([]);
+  openModal('mrt');
+  setTimeout(() => document.getElementById('rt-nome').focus(), 100);
+}
+
+function editRoute(id) {
+  const r = routes.find(x => x.id === id); if (!r) return;
+  document.getElementById('mrt-title').textContent = 'Editar Rota';
+  document.getElementById('rt-edit-id').value = r.id;
+  document.getElementById('rt-nome').value = r.nome;
+  document.getElementById('rt-motorista').value = r.motorista || '';
+  buildRouteCheckboxes(r.transportadoras);
+  openModal('mrt');
+}
+
+function buildRouteCheckboxes(selected = []) {
+  const c = document.getElementById('rt-chk-list');
+  if (!cars.length) { c.innerHTML = '<p class="tg tsm">Nenhuma transportadora cadastrada. Vá em Configurações para adicionar.</p>'; return; }
+  c.innerHTML = cars.map(ca => {
+    const chk = selected.includes(ca) ? 'checked' : '';
+    const cls = selected.includes(ca) ? 'chk-row checked' : 'chk-row';
+    const cid = 'chk_' + uid();
+    return `<div class="${cls}"><input type="checkbox" id="${cid}" value="${escH(ca)}" ${chk}><label for="${cid}">${escH(ca)}</label></div>`;
+  }).join('');
+  // toggle visual class on check
+  c.querySelectorAll('.chk-row').forEach(row => {
+    row.addEventListener('change', e => {
+      row.classList.toggle('checked', row.querySelector('input').checked);
+    });
+  });
+}
+
+function saveRoute() {
+  const nome = document.getElementById('rt-nome').value.trim();
+  if (!nome) { toast('Digite o nome da rota!', 'err'); return; }
+  const motorista = document.getElementById('rt-motorista').value.trim();
+  const transportadoras = [...document.querySelectorAll('#rt-chk-list input:checked')].map(x => x.value);
+  if (!transportadoras.length) { toast('Selecione ao menos uma transportadora!', 'err'); return; }
+  const editId = document.getElementById('rt-edit-id').value;
+  if (editId) {
+    const r = routes.find(x => x.id === editId);
+    if (r) { r.nome = nome; r.motorista = motorista; r.transportadoras = transportadoras; }
+  } else {
+    routes.push({ id: uid(), nome, motorista, transportadoras, criadoEm: Date.now() });
+  }
+  saveAll(); closeModal('mrt'); renderDespacho();
+  toast(`✅ Rota "${nome}" salva!`, 'ok');
+}
+
+function deleteRoute(id) {
+  const r = routes.find(x => x.id === id); if (!r) return;
+  custConf(`Remover rota "${r.nome}"?`, 'Esta ação não pode ser desfeita.', () => {
+    routes = routes.filter(x => x.id !== id);
+    saveAll(); renderDespacho();
+    toast('Rota removida.');
+  });
+}
+
+// dispatch
+let _dspRouteId = null;
+function openDispatch(id) {
+  const r = routes.find(x => x.id === id); if (!r) return;
+  const toDispatch = pkgs.filter(p => p.status === 'em_posse' && r.transportadoras.includes(p.carrier));
+  const total = toDispatch.reduce((s,p) => s+(p.qty||1), 0);
+  _dspRouteId = id;
+  document.getElementById('dsp-num').textContent = total;
+  document.getElementById('dsp-sub').textContent = total === 1 ? 'pacote será marcado como Despachado' : 'pacotes serão marcados como Despachado';
+  // group by carrier
+  const byCarrier = {};
+  toDispatch.forEach(p => { byCarrier[p.carrier] = (byCarrier[p.carrier]||0)+(p.qty||1); });
+  const rows = [
+    `<div class="dsp-row"><span class="lbl">Rota</span><span class="val">${escH(r.nome)}</span></div>`,
+    r.motorista ? `<div class="dsp-row"><span class="lbl">Motorista</span><span class="val">${escH(r.motorista)}</span></div>` : '',
+    ...Object.entries(byCarrier).map(([c,n]) => `<div class="dsp-row"><span class="lbl">${escH(c)}</span><span class="val">${n} pacote(s)</span></div>`)
+  ].filter(Boolean).join('');
+  document.getElementById('dsp-info').innerHTML = rows;
+  const warn = document.getElementById('dsp-warn');
+  if (total === 0) { warn.style.display='block'; warn.textContent='Nenhum pacote em posse para esta rota.'; }
+  else { warn.style.display='none'; }
+  document.getElementById('btn-confirm-dsp').disabled = total === 0;
+  openModal('mdsp');
+}
+
+document.getElementById('btn-confirm-dsp').addEventListener('click', () => {
+  const r = routes.find(x => x.id === _dspRouteId); if (!r) return;
+  const now = Date.now();
+  let count = 0;
+  pkgs.forEach(p => {
+    if (p.status === 'em_posse' && r.transportadoras.includes(p.carrier)) {
+      p.status = 'despachado';
+      p.despachado_em = now;
+      p.rota_despacho = r.nome;
+      count += (p.qty || 1);
+    }
+  });
+  saveAll(); closeModal('mdsp'); renderDespacho();
+  toast(`🚀 ${count} pacote(s) despachados pela rota "${r.nome}"!`, 'ok');
+});
+
+// ═══════════════════════════════════════════
+//  HISTÓRICO + PAGINAÇÃO
+// ═══════════════════════════════════════════
+const PAGE_SZ = 50; let hPage = 1;
+function getFH() {
+  const f  = document.getElementById('hdf').value;
+  const t2 = document.getElementById('hdt').value;
+  const ca = document.getElementById('hca').value;
+  const w  = document.getElementById('hwa').value;
+  const st = document.getElementById('hst').value;
+  const sr = document.getElementById('hsr').value.toLowerCase();
+  return pkgs.filter(p => {
+    if (f && p.date < f) return false;
+    if (t2 && p.date > t2) return false;
+    if (ca && p.carrier !== ca) return false;
+    if (w && p.weight !== w) return false;
+    if (st && p.status !== st) return false;
+    if (sr && !`${p.remetente||''} ${p.carrier} ${p.notes||''}`.toLowerCase().includes(sr)) return false;
+    return true;
+  }).sort((a,b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+}
+function renderHistory(rp = true) {
+  if (rp) hPage = 1;
+  const data = getFH();
+  const tp = Math.max(1, Math.ceil(data.length / PAGE_SZ));
+  if (hPage > tp) hPage = tp;
+  const st = (hPage-1)*PAGE_SZ, sl = data.slice(st, st+PAGE_SZ);
+  const tb = document.getElementById('htb'), em = document.getElementById('hemp');
+  document.getElementById('hcnt').textContent = `${data.length} registro(s)`;
+  if (!data.length) { tb.innerHTML=''; em.style.display='block'; document.getElementById('pagc').innerHTML=''; return; }
+  em.style.display = 'none';
+  tb.innerHTML = sl.map((p, i) => {
+    const obs = p.notes ? `<span class="obst" title="${escH(p.notes)}">📝 ${escH(p.notes.slice(0,28))}${p.notes.length>28?'…':''}</span>` : '<span style="color:var(--g1)">—</span>';
+    return `<tr>
+      <td class="tmono tg" style="font-size:.7rem">${st+i+1}</td>
+      <td class="bl">${fmtD(p.date)}</td>
+      <td>${escH(p.carrier)}</td>
+      <td>${escH(p.remetente||'—')}</td>
+      <td><span class="badge byw">${WL[p.weight]||p.weight}</span></td>
+      <td class="tmono bl">${p.qty||1}</td>
+      <td>${sBadge(p.status)}</td>
+      <td>${obs}</td>
+      <td><button class="btn bo bsm h-tog" data-id="${p.id}" title="Alternar status">🔄</button> <button class="btn bd bsm h-del" data-id="${p.id}" title="Remover">🗑️</button></td>
+    </tr>`;
+  }).join('');
+  rendPag(data.length, tp);
+}
+function rendPag(tot, tp) {
+  const pg = document.getElementById('pagc');
+  if (tp <= 1) { pg.innerHTML=''; return; }
+  let b='', s=Math.max(1,hPage-3), e=Math.min(tp,s+6);
+  if (e-s<6) s=Math.max(1,e-6);
+  if (s>1) b+=`<button class="pb" data-p="1">«</button>`;
+  for (let i=s; i<=e; i++) b+=`<button class="pb${i===hPage?' act':''}" data-p="${i}">${i}</button>`;
+  if (e<tp) b+=`<button class="pb" data-p="${tp}">»</button>`;
+  pg.innerHTML = `<span class="pi">${(hPage-1)*PAGE_SZ+1}–${Math.min(hPage*PAGE_SZ,tot)} de ${tot}</span><div class="pbs">${b}</div>`;
+}
+// event delegation: history table actions
+document.getElementById('htb').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  const id = btn.dataset.id; if (!id) return;
+  if (btn.classList.contains('h-tog')) toggleSt(id);
+  else if (btn.classList.contains('h-del')) delPkg(id);
+});
+// pagination clicks
+document.getElementById('pagc').addEventListener('click', e => {
+  const btn = e.target.closest('[data-p]'); if (!btn) return;
+  hPage = parseInt(btn.dataset.p); renderHistory(false);
+});
+function sBadge(s) {
+  if (s==='em_posse') return `<span class="badge bor">📦 Em Posse</span>`;
+  if (s==='despachado') return `<span class="badge bgr">✅ Despachado</span>`;
+  return `<span class="badge">${s}</span>`;
+}
+function clearFilters() {
+  ['hdf','hdt','hsr'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  ['hca','hwa','hst'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  renderHistory();
+}
+function delPkg(id) {
+  custConf('Remover este registro?','Esta ação não pode ser desfeita.', () => {
+    pkgs = pkgs.filter(p => p.id !== id);
+    saveAll(); renderHistory(false); toast('Registro removido.');
+  });
+}
+function toggleSt(id) {
+  const p = pkgs.find(x => x.id === id); if (!p) return;
+  p.status = p.status === 'em_posse' ? 'despachado' : 'em_posse';
+  if (p.status === 'despachado') p.despachado_em = Date.now();
+  else delete p.despachado_em;
+  saveAll(); renderHistory(false);
+  toast(`→ ${p.status === 'em_posse' ? 'Em Posse' : 'Despachado'}`, 'ok');
+}
+
+// ═══════════════════════════════════════════
+//  CHARTS
+// ═══════════════════════════════════════════
+let chs = {};
+function fpkg(data, f, t) {
+  let r = data;
+  if (f) r = r.filter(p => p.date >= f);
+  if (t) r = r.filter(p => p.date <= t);
+  return r;
+}
+function gcp() {
+  const v = document.getElementById('cpf').value, t = today();
+  if (v==='today') return {f:t,t2:t};
+  if (v==='week') { const d=new Date(); d.setDate(d.getDate()-6); return {f:d.toISOString().slice(0,10),t2:t}; }
+  if (v==='month') { const d=new Date(); d.setDate(d.getDate()-29); return {f:d.toISOString().slice(0,10),t2:t}; }
+  return {f:null,t2:null};
+}
+
+function updateDashboard() {
+  const t = today();
+  const ws = (() => { const d=new Date(); d.setDate(d.getDate()-6); return d.toISOString().slice(0,10); })();
+  const {f,t2} = gcp();
+  const filt = fpkg(pkgs, f, t2);
+  const tQ = pkgs.filter(x=>x.date===t).reduce((s,x)=>s+(x.qty||1),0);
+  const eP = pkgs.filter(x=>x.status==='em_posse').reduce((s,x)=>s+(x.qty||1),0);
+  const dW = pkgs.filter(x=>x.status==='despachado'&&x.date>=ws).reduce((s,x)=>s+(x.qty||1),0);
+  const tO = pkgs.filter(x=>x.status==='despachado').reduce((s,x)=>s+(x.qty||1),0);
+  const tT = new Set(pkgs.map(p=>p.carrier)).size;
+  document.getElementById('sg').innerHTML = `
+    <div class="sc"><div class="slb">Hoje</div><div class="sv">${tQ}</div><div class="ss">pacotes recebidos</div><div class="si">📦</div></div>
+    <div class="sc"><div class="slb">No Ponto Agora</div><div class="sv" style="color:var(--orn)">${eP}</div><div class="ss">aguardando retirada</div><div class="si">🏠</div></div>
+    <div class="sc"><div class="slb">Despachado Esta Semana</div><div class="sv">${dW}</div><div class="ss">últimos 7 dias</div><div class="si">🚀</div></div>
+    <div class="sc"><div class="slb">Total Operação</div><div class="sv">${tO}</div><div class="ss">total despachado</div><div class="si">📊</div></div>
+    <div class="sc"><div class="slb">Transportadoras</div><div class="sv">${tT}</div><div class="ss">no sistema</div><div class="si">🚚</div></div>`;
+  const cc={};filt.forEach(p=>{cc[p.carrier]=(cc[p.carrier]||0)+(p.qty||1);});
+  const cL=Object.keys(cc).sort((a,b)=>cc[b]-cc[a]);
+  rDon('chC',cL,cL.map(l=>cc[l]));
+  const wc={};WK.forEach(k=>wc[k]=0);filt.forEach(p=>{if(wc[p.weight]!==undefined)wc[p.weight]+=(p.qty||1);});
+  rBar('chW',WK.map(k=>WL[k]),WK.map(k=>wc[k]));
+  const dd={};filt.forEach(p=>{dd[p.date]=(dd[p.date]||0)+(p.qty||1);});
+  const sd=Object.keys(dd).sort();
+  rLine('chD',sd.map(fmtD),sd.map(d=>dd[d]));
+  const tcp=document.getElementById('tcp');
+  if (!cL.length) { tcp.innerHTML='<div class="emp"><div class="ico">🚚</div><p>Sem dados no período</p></div>'; return; }
+  tcp.innerHTML=cL.slice(0,7).map((c,i)=>`<div class="cr"><span class="crk">${i+1}</span><span class="crn">${escH(c)}</span><span class="crc">${cc[c]}</span></div>`).join('');
+}
+function rDon(id,labels,data){if(chs[id])chs[id].destroy();const ctx=document.getElementById(id).getContext('2d');chs[id]=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:YP,borderColor:'transparent',hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#BBB',font:{family:'IBM Plex Sans',size:11},boxWidth:12,padding:9}},tooltip:{callbacks:{label:c=>` ${c.label}: ${c.raw}`}}}}});}
+function rBar(id,labels,data){if(chs[id])chs[id].destroy();const ctx=document.getElementById(id).getContext('2d');chs[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data,backgroundColor:'#FFD60099',borderColor:'#FFD600',borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#888',font:{size:10}},grid:{color:'#2E2E2E'}},y:{ticks:{color:'#888',stepSize:1},grid:{color:'#2E2E2E'},beginAtZero:true}}}});}
+function rLine(id,labels,data){if(chs[id])chs[id].destroy();const ctx=document.getElementById(id).getContext('2d');chs[id]=new Chart(ctx,{type:'line',data:{labels,datasets:[{data,fill:true,backgroundColor:'rgba(255,214,0,.08)',borderColor:'#FFD600',borderWidth:2,tension:.35,pointBackgroundColor:'#FFD600',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#888',font:{size:10},maxTicksLimit:8},grid:{color:'#2E2E2E'}},y:{ticks:{color:'#888',stepSize:1},grid:{color:'#2E2E2E'},beginAtZero:true}}}});}
+
+// ═══════════════════════════════════════════
+//  RELATÓRIOS
+// ═══════════════════════════════════════════
+function updateReports() {
+  const f=document.getElementById('rf').value, t2=document.getElementById('rt').value, ca=document.getElementById('rca').value;
+  let data=fpkg(pkgs,f,t2); if(ca) data=data.filter(p=>p.carrier===ca);
+  const tot=data.reduce((s,p)=>s+(p.qty||1),0);
+  const dep=data.filter(p=>p.status==='despachado').reduce((s,p)=>s+(p.qty||1),0);
+  const ep=data.filter(p=>p.status==='em_posse').reduce((s,p)=>s+(p.qty||1),0);
+  const tc=new Set(data.map(p=>p.carrier)).size;
+  document.getElementById('rsg').innerHTML=`
+    <div class="sc"><div class="slb">Recebidos no Período</div><div class="sv">${tot}</div><div class="ss">pacotes</div></div>
+    <div class="sc"><div class="slb">Despachados</div><div class="sv">${dep}</div><div class="ss">${tot?Math.round(dep/tot*100):0}% do total</div></div>
+    <div class="sc"><div class="slb">Em Posse</div><div class="sv" style="color:var(--orn)">${ep}</div><div class="ss">aguardando</div></div>
+    <div class="sc"><div class="slb">Transportadoras</div><div class="sv">${tc}</div><div class="ss">no período</div></div>`;
+  const cc={};data.forEach(p=>{cc[p.carrier]=(cc[p.carrier]||0)+(p.qty||1);});
+  const cL=Object.keys(cc).sort((a,b)=>cc[b]-cc[a]);
+  rDon('rchC',cL,cL.map(l=>cc[l]));
+  const dd={};data.forEach(p=>{dd[p.date]=(dd[p.date]||0)+(p.qty||1);});
+  const sd=Object.keys(dd).sort();rLine('rchL',sd.map(fmtD),sd.map(d=>dd[d]));
+  const wc={};WK.forEach(k=>wc[k]=0);data.forEach(p=>{if(wc[p.weight]!==undefined)wc[p.weight]+=(p.qty||1);});
+  const mx=Math.max(...Object.values(wc),1);
+  const pcls=['pf','pf bl2','pf gr2','pf or2','pf','pf bl2','pf gr2'];
+  document.getElementById('wbrs').innerHTML=WK.map((k,i)=>`<div class="pbw"><div class="pbl"><span>${WL[k]}</span><span>${wc[k]}</span></div><div class="pbr"><div class="${pcls[i]}" style="width:${wc[k]/mx*100}%"></div></div></div>`).join('');
+  if(chs['rchS'])chs['rchS'].destroy();
+  const ctx=document.getElementById('rchS').getContext('2d');
+  chs['rchS']=new Chart(ctx,{type:'pie',data:{labels:['Em Posse','Despachado'],datasets:[{data:[ep,dep],backgroundColor:['#FF9500','#34C759'],borderColor:'transparent',hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#BBB',font:{family:'IBM Plex Sans',size:11},boxWidth:12,padding:11}}}}});
+}
+
+// ═══════════════════════════════════════════
+//  EXPORTAR
+// ═══════════════════════════════════════════
+function getED() {
+  const f=document.getElementById('exf').value, t2=document.getElementById('ext').value;
+  const ca=document.getElementById('exc').value, st=document.getElementById('exs').value;
+  let d=fpkg(pkgs,f,t2);
+  if(ca) d=d.filter(p=>p.carrier===ca);
+  if(st) d=d.filter(p=>p.status===st);
+  return d.sort((a,b)=>b.date.localeCompare(a.date));
+}
+function exportData(type) {
+  const data=getED(); if(!data.length){toast('Nenhum dado para exportar.','err');return;}
+  const wb=XLSX.utils.book_new();
+  if(type==='full'){
+    const rows=[['#','Data','Transportadora','Remetente','Faixa Peso','Qtd','Status','Observações','Rota Despacho']];
+    data.forEach((p,i)=>rows.push([i+1,fmtD(p.date),p.carrier,p.remetente||'—',WL[p.weight]||p.weight,p.qty||1,p.status==='em_posse'?'Em Posse':'Despachado',p.notes||'',p.rota_despacho||'']));
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[4,11,18,18,12,6,12,30,18].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb,ws,'Relatório Completo');toast('📋 Exportando...','ok');
+  }
+  if(type==='by_carrier'){
+    const cc={};data.forEach(p=>{if(!cc[p.carrier])cc[p.carrier]={t:0,ep:0,dp:0};cc[p.carrier].t+=(p.qty||1);if(p.status==='em_posse')cc[p.carrier].ep+=(p.qty||1);else cc[p.carrier].dp+=(p.qty||1);});
+    const rows=[['Transportadora','Total','Em Posse','Despachado','% Despachado']];
+    Object.keys(cc).sort((a,b)=>cc[b].t-cc[a].t).forEach(c=>{const r=cc[c];rows.push([c,r.t,r.ep,r.dp,`${Math.round(r.dp/r.t*100)}%`]);});
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[20,8,10,12,14].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb,ws,'Por Transportadora');toast('🚚 Exportando...','ok');
+  }
+  if(type==='by_day'){
+    const dd={};data.forEach(p=>{dd[p.date]=(dd[p.date]||0)+(p.qty||1);});
+    const rows=[['Data','Total']];Object.keys(dd).sort().forEach(d=>rows.push([fmtD(d),dd[d]]));
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:12},{wch:12}];
+    XLSX.utils.book_append_sheet(wb,ws,'Por Dia');toast('📅 Exportando...','ok');
+  }
+  if(type==='by_weight'){
+    const wc={};WK.forEach(k=>wc[k]=0);data.forEach(p=>{if(wc[p.weight]!==undefined)wc[p.weight]+=(p.qty||1);});
+    const tot=data.reduce((s,p)=>s+(p.qty||1),0);
+    const rows=[['Faixa de Peso','Total','%']];WK.forEach(k=>rows.push([WL[k],wc[k],`${tot?Math.round(wc[k]/tot*100):0}%`]));
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:14},{wch:10},{wch:8}];
+    XLSX.utils.book_append_sheet(wb,ws,'Por Peso');toast('⚖️ Exportando...','ok');
+  }
+  XLSX.writeFile(wb, `Ponto24_${type}_${today()}.xlsx`);
+}
+
+// ═══════════════════════════════════════════
+//  CONFIGURAÇÕES
+// ═══════════════════════════════════════════
+function renderConfig() {
+  const cl = document.getElementById('clist');
+  if (!cars.length) { cl.innerHTML = '<span class="tg tsm">Nenhuma transportadora cadastrada.</span>'; }
+  else {
+    cl.innerHTML = cars.map(c =>
+      `<div class="cc" data-name="${escH(c)}">🚚 ${escH(c)}<button class="dlb" title="Remover">✕</button></div>`
+    ).join('');
+  }
+  const tQ = pkgs.reduce((s,p)=>s+(p.qty||1),0);
+  document.getElementById('sysinfo').innerHTML = `
+    <div class="syr"><span class="slb2">Total de Pacotes</span><span class="svl">${tQ}</span></div>
+    <div class="syr"><span class="slb2">Registros</span><span class="svl">${pkgs.length}</span></div>
+    <div class="syr"><span class="slb2">Transportadoras</span><span class="svl">${cars.length}</span></div>
+    <div class="syr"><span class="slb2">Rotas de Coleta</span><span class="svl">${routes.length}</span></div>
+    <div class="syr"><span class="slb2">Armazenamento</span><span class="svl">Firebase ☁️</span></div>
+    <div class="syr"><span class="slb2">Versão</span><span class="svl">v2.1.0</span></div>`;
+}
+
+// ── event delegation: carrier list remove ──
+document.getElementById('clist').addEventListener('click', e => {
+  const btn = e.target.closest('.dlb'); if (!btn) return;
+  const chip = btn.closest('.cc'); if (!chip) return;
+  const name = chip.dataset.name;
+  custConf(`Remover "${name}"?`, 'Ela não aparecerá mais nas opções.', () => {
+    cars = cars.filter(c => c !== name);
+    saveAll(); renderConfig();
+    // update all selects
+    popSel('qca'); popSel('fca'); popSel('hca',true); popSel('rca',true); popSel('exc',true);
+    toast(`"${name}" removida.`);
+  });
+});
+
+// add carrier button
+document.getElementById('btn-add-carrier').addEventListener('click', () => {
+  document.getElementById('ncn').value = '';
+  openModal('mca');
+  setTimeout(() => document.getElementById('ncn').focus(), 100);
+});
+document.getElementById('btn-save-carrier').addEventListener('click', () => {
+  const n = document.getElementById('ncn').value.trim();
+  if (!n) { toast('Digite um nome!','err'); return; }
+  if (cars.includes(n)) { toast('Já cadastrada!','err'); return; }
+  cars.push(n); saveAll(); closeModal('mca'); renderConfig();
+  popSel('qca'); popSel('fca'); popSel('hca',true); popSel('rca',true); popSel('exc',true);
+  toast(`✅ "${n}" adicionada!`,'ok');
+});
+// enter key on carrier input
+document.getElementById('ncn').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('btn-save-carrier').click(); });
+// route save button
+document.getElementById('btn-save-route').addEventListener('click', saveRoute);
+// delete modal
+document.getElementById('btn-open-delete').addEventListener('click', () => {
+  const tQ=pkgs.reduce((s,p)=>s+(p.qty||1),0);
+  document.getElementById('dcl').textContent=`${tQ} pacote(s) em ${pkgs.length} registro(s)`;
+  document.getElementById('dci').value='';
+  document.getElementById('dcb').disabled=true;
+  openModal('mdel');
+  setTimeout(()=>document.getElementById('dci').focus(),100);
+});
+document.getElementById('dci').addEventListener('input', () => {
+  document.getElementById('dcb').disabled = document.getElementById('dci').value !== 'APAGAR';
+});
+document.getElementById('dcb').addEventListener('click', () => {
+  pkgs=[]; saveAll(); closeModal('mdel'); renderConfig();
+  toast('Todos os dados foram apagados.');
+});
+
+// ── close modals via data-close attribute ──
+document.querySelectorAll('[data-close]').forEach(b => {
+  b.addEventListener('click', () => closeModal(b.dataset.close));
+});
+// close on backdrop click
+document.querySelectorAll('.mo').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ═══════════════════════════════════════════
+//  CUSTOM CONFIRM
+// ═══════════════════════════════════════════
+function custConf(title, msg, cb) {
+  const ov = document.createElement('div');
+  ov.className = 'mo open';
+  ov.innerHTML = `<div class="md" style="max-width:360px">
+    <h3 style="color:var(--red);font-size:1.1rem">${escH(title)}</h3>
+    <p style="font-size:.82rem;color:var(--g3);margin-bottom:14px;line-height:1.6">${escH(msg)}</p>
+    <div class="fx g8">
+      <button class="btn bds bsm" id="_cy">Confirmar</button>
+      <button class="btn bo bsm" id="_cn">Cancelar</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#_cy').onclick = () => { ov.remove(); cb(); };
+  ov.querySelector('#_cn').onclick = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+}
+
+// ═══════════════════════════════════════════
+//  MOBILE SIDEBAR TOGGLE
+// ═══════════════════════════════════════════
+const hamBtn = document.getElementById('ham');
+const sbEl   = document.getElementById('sb');
+const sbOv   = document.getElementById('sb-ov');
+
+function openSidebar()  { sbEl.classList.add('open');  sbOv.classList.add('open');  hamBtn.classList.add('open'); }
+function closeSidebar() { sbEl.classList.remove('open'); sbOv.classList.remove('open'); hamBtn.classList.remove('open'); }
+function toggleSidebar(){ sbEl.classList.contains('open') ? closeSidebar() : openSidebar(); }
+
+hamBtn.addEventListener('click', toggleSidebar);
+sbOv.addEventListener('click', closeSidebar);
+
+// auto-close sidebar when a nav item is tapped on mobile
+document.querySelectorAll('.nb').forEach(b => {
+  b.addEventListener('click', () => { if (window.innerWidth <= 768) closeSidebar(); });
+});
+
+// ═══════════════════════════════════════════
+//  INIT — Firebase async
+// ═══════════════════════════════════════════
+async function init() {
+  showLoading('Conectando ao banco de dados...');
+
+  // Monitor connection status
+  db.ref('.info/connected').on('value', snap => setDbDot(snap.val() === true));
+
+  try {
+    // ── 1. Load initial data ──
+    showLoading('Carregando dados...');
+    const [ps, cs, rs] = await Promise.all([
+      pkgsRef.once('value'),
+      carsRef.once('value'),
+      routesRef.once('value')
+    ]);
+
+    pkgs  = snapToArr(ps);
+    cars  = snapToCars(cs);
+    routes = snapToArr(rs);
+
+    // First run: seed default carriers if DB is empty
+    if (!cars.length) { cars = [...DEFAULT_CARS]; saveCars(); }
+
+    hideLoading();
+    initLancForm();
+    updCentral();
+
+    // ── 2. Real-time listeners (updates from other devices) ──
+    // Skip the first call (we already have the data from once())
+    let skip = { p: true, c: true, r: true };
+
+    pkgsRef.on('value', snap => {
+      if (skip.p) { skip.p = false; return; }
+      pkgs = snapToArr(snap);
+      refreshCurrentPage();
+    });
+
+    carsRef.on('value', snap => {
+      if (skip.c) { skip.c = false; return; }
+      const v = snapToCars(snap);
+      if (v.length) cars = v;
+      refreshAllSelects();
+      refreshCurrentPage();
+    });
+
+    routesRef.on('value', snap => {
+      if (skip.r) { skip.r = false; return; }
+      routes = snapToArr(snap);
+      if (document.querySelector('.nb.active')?.dataset?.page === 'despacho') renderDespacho();
+    });
+
+  } catch (err) {
+    showDBError(err.message);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
